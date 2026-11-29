@@ -960,7 +960,7 @@ async function drawCard(r) {
 function applyLang() {
   document.documentElement.lang = lang
   $('t1').textContent = T('title1'); $('t2').textContent = T('title2'); $('tSub').textContent = T('sub')
-  $('bStart').textContent = T('start'); $('bHow').textContent = T('how'); $('bLang').textContent = T('lang')
+  $('bStart').textContent = T('start'); $('bHow').setAttribute('aria-label', T('how')); $('bLang').textContent = T('lang')
   $('howH').textContent = T('how'); $('howWarn').textContent = L(BN.HOWTO.warn); $('howMosq').textContent = L(BN.HOWTO.mosq); $('bHowClose').textContent = T('close'); $('lPrivacy').textContent = T('privacy')
   $('howCredit').textContent = lang === 'en' ? 'Sounds: Jhang Y & Oller D (CC BY 4.0), Andreas Richter (CC BY 3.0), Gravity Sound (CC BY 4.0), Kenney, Commons and OpenGameArt contributors (CC0/PD)' : '音: Jhang Y・Oller D（CC BY 4.0）、Andreas Richter（CC BY 3.0）、Gravity Sound（CC BY 4.0）ほか CC0 と パブリックドメインの録音'
   const ruleImg = ['img/b_deep.webp', 'img/d_alert.webp', 'img/b_fuss.webp']
