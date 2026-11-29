@@ -135,7 +135,7 @@ html[lang=en] .bubble{white-space:normal;max-width:66vw}
 #mosq.dead .mring{display:none}
 @keyframes mwing{from{transform:scaleY(1)}to{transform:scaleY(.35)}}
 .howpaper .hmosq{font-family:"Klee One",sans-serif;font-size:clamp(12.5px,3.5vw,14px);line-height:1.35;color:#5a4c3a;text-wrap:balance;word-break:keep-all;padding-left:4px;border-left:3px solid #ff8a6a}
-.agRow{display:flex;gap:10px;align-items:stretch;justify-content:center;width:100%;flex:none}
+.agRow{box-sizing:border-box;display:flex;gap:10px;align-items:stretch;justify-content:center;width:100%;flex:none}
 .agRow>:first-child{flex:1 1 auto;min-width:0;width:auto!important}
 .agRow .xSq{flex:none;box-sizing:border-box;width:52px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;border:0;border-radius:12px;background:#000;color:#fff;box-shadow:0 5px 0 #3a3f47,0 8px 14px rgba(0,0,0,.35);text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .agRow .xSq svg{width:44%;height:44%;fill:currentColor;stroke:none}
