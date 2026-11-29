@@ -971,7 +971,7 @@ function applyLang() {
     const t = document.createElement('div'); t.innerHTML = '<b></b><span></span>'; t.querySelector('b').textContent = L(a); t.querySelector('span').textContent = L(b)
     li.append(pic, t); $('howRules').append(li)
   })
-  $('bAgain').textContent = T('again'); $('bPost').textContent = T('post');
+  $('bAgain').textContent = T('again'); $('bPost').setAttribute('aria-label', T('post'));
 }
 $('bStart').onclick = begin
 $('bAgain').onclick = begin
