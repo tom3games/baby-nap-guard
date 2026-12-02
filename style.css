@@ -147,3 +147,9 @@ html[lang=en] .bubble{white-space:normal;max-width:66vw}
 
 /* 背の低い画面: スタート画面の広告の上下の余白を詰める（広告の枠 #tmStartAd は横丁が足す） */
 @media (max-height:720px){#tmStartAd{margin-top:26px!important;margin-bottom:12px!important}}
+
+/* 韓国語（2026-12-02）: 日本語のフォントにハングルが無い */
+:lang(ko) body{font-family:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+:lang(ko) .tsub,:lang(ko) .howpaper h2,:lang(ko) #howRules li,:lang(ko) .bubble,:lang(ko) .hint,:lang(ko) #boot p,:lang(ko) .howpaper .hmosq{font-family:"Gaegu","Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+:lang(ko) body{font-family:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+:lang(ko) .howpaper .warn,:lang(ko) #gekiga p{font-family:"Nanum Myeongjo","AppleMyungjo",serif}

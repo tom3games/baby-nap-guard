@@ -10,8 +10,12 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const lerp = (a, b, k) => a + (b - a) * k
 const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k)
 const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} } }
-let lang = store.get('bn_lang') || ((navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en')
-const L = p => p ? p[lang === 'en' ? 1 : 0] : ''
+// 言語: ?lang=ko などで固定 → 保存値 → 端末の言語（ja→ja、ko→ko、それ以外 en）
+const LANGS = ['ja', 'en', 'ko']
+let lang = (q => LANGS.includes(q) ? q : LANGS.includes(store.get('bn_lang')) ? store.get('bn_lang') : (n => n.startsWith('ja') ? 'ja' : n.startsWith('ko') ? 'ko' : 'en')((navigator.language || 'ja').toLowerCase()))((new URLSearchParams(location.search).get('lang') || '').slice(0, 2))
+const K3 = (ja, en, ko) => lang === 'ko' ? ko : lang === 'en' ? en : ja
+// [日本語, English, 韓国語（ko.js）] の組
+const L = p => p ? (lang === 'ko' ? (p[2] ?? p[1]) : p[lang === 'en' ? 1 : 0]) : ''
 const T = k => L(BN.T[k])
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 const params = new URLSearchParams(location.search)
@@ -874,8 +878,8 @@ async function showResult() {
   fitCard()
   $('gekiga').hidden = true
   const text = r.ko
-    ? (lang === 'en' ? `Woke the baby at ${clockStr(r.sec)}. "${r.line}" #NapDefense` : `${clockStr(r.sec)}、赤ちゃんを起こした。「${r.line}」 #寝かしつけ防衛戦`)
-    : (lang === 'en' ? `Kept the baby asleep till 3 PM. Sleep score ${r.points}. "${r.title}" #NapDefense` : `15時まで寝かせきった。眠りの深さ${r.points}点「${r.title}」 #寝かしつけ防衛戦`)
+    ? K3(`${clockStr(r.sec)}、赤ちゃんを起こした。「${r.line}」 #寝かしつけ防衛戦`, `Woke the baby at ${clockStr(r.sec)}. "${r.line}" #NapDefense`, `${clockStr(r.sec)}, 아기를 깨웠다. “${r.line}” #재우기방어전`)
+    : K3(`15時まで寝かせきった。眠りの深さ${r.points}点「${r.title}」 #寝かしつけ防衛戦`, `Kept the baby asleep till 3 PM. Sleep score ${r.points}. "${r.title}" #NapDefense`, `오후 3시까지 재웠다. 잠의 깊이 ${r.points}점 “${r.title}” #재우기방어전`)
   $('bPost').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tom3games.com/play/baby-nap-guard/')
   window.__lastResult = r
 }
@@ -890,21 +894,21 @@ function loadImg(src) { return new Promise(r => { const i = new Image(); i.onloa
 // 結果: 育児日記の1ページ（眠りの線・邪魔者の印・写真・ひとこと）
 async function drawCard(r) {
   const c = $('card'), x = c.getContext('2d'), W = 720, H = 1000
-  try { await Promise.all([document.fonts.load('40px "Klee One"'), document.fonts.load('800 40px "Shippori Mincho B1"')]) } catch (e) {}
-  const pen = '"Klee One", "Hiragino Maru Gothic ProN", sans-serif', min = '"Shippori Mincho B1", "Hiragino Mincho ProN", serif'
+  try { await Promise.all([document.fonts.load('40px "Klee One"'), document.fonts.load('800 40px "Shippori Mincho B1"'), ...(lang === 'ko' ? [document.fonts.load('40px "Gaegu"', '가'), document.fonts.load('800 40px "Nanum Myeongjo"', '가')] : [])]) } catch (e) {}
+  const pen = lang === 'ko' ? '"Gaegu", "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' : '"Klee One", "Hiragino Maru Gothic ProN", sans-serif', min = lang === 'ko' ? '"Nanum Myeongjo", "AppleMyungjo", serif' : '"Shippori Mincho B1", "Hiragino Mincho ProN", serif'
   x.fillStyle = '#fffdf6'; x.fillRect(0, 0, W, H)
   x.strokeStyle = 'rgba(63,108,156,.18)'; x.lineWidth = 1.5; for (let y = 120; y < H; y += 40) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke() }
   x.strokeStyle = 'rgba(217,96,126,.45)'; x.lineWidth = 2; x.beginPath(); x.moveTo(56, 0); x.lineTo(56, H); x.stroke()
   const d = new Date()
   x.fillStyle = '#2b2620'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'
-  x.font = `600 40px ${pen}`; x.fillText(lang === 'en' ? 'Baby log' : '育児日記', 76, 70)
-  x.font = `600 26px ${pen}`; x.fillText((lang === 'en' ? `${d.getMonth() + 1}/${d.getDate()}  nap ` : `${d.getMonth() + 1}月${d.getDate()}日　お昼寝 `) + '13:00 - ' + clockStr(r.ko ? r.sec : DUR), 250, 68)
+  x.font = `600 40px ${pen}`; x.fillText(K3('育児日記', 'Baby log', '육아 일기'), 76, 70)
+  x.font = `600 26px ${pen}`; x.fillText(K3(`${d.getMonth() + 1}月${d.getDate()}日　お昼寝 `, `${d.getMonth() + 1}/${d.getDate()}  nap `, `${d.getMonth() + 1}월 ${d.getDate()}일  낮잠 `) + '13:00 - ' + clockStr(r.ko ? r.sec : DUR), 250, 68)
   // 眠りの線（13:00〜15:00）
   const gx = 90, gw = 580, gy = 150, gh = 150
   x.strokeStyle = 'rgba(43,38,32,.5)'; x.lineWidth = 2; x.beginPath(); x.moveTo(gx, gy + gh); x.lineTo(gx + gw, gy + gh); x.stroke()
   x.font = `600 20px ${pen}`; x.fillStyle = '#5a4c3a'; x.textAlign = 'center'
   for (const [k, s] of [[0, '13:00'], [0.5, '14:00'], [1, '15:00']]) { x.fillText(s, gx + gw * k, gy + gh + 28); x.beginPath(); x.moveTo(gx + gw * k, gy + gh - 6); x.lineTo(gx + gw * k, gy + gh + 4); x.stroke() }
-  x.textAlign = 'left'; x.fillText(lang === 'en' ? 'deep' : 'ぐっすり', gx - 4, gy - 8)
+  x.textAlign = 'left'; x.fillText(K3('ぐっすり', 'deep', '푹'), gx - 4, gy - 8)
   const hs = G.hist.length ? G.hist : [72]
   x.strokeStyle = '#3f6c9c'; x.lineWidth = 4; x.lineJoin = 'round'; x.beginPath()
   hs.forEach((v, i) => { const px = gx + gw * (i / DUR), py = gy + gh - gh * v / 100; i ? x.lineTo(px, py) : x.moveTo(px, py) })
@@ -916,7 +920,7 @@ async function drawCard(r) {
     if (res === 'p') x.arc(px, py, 7, 0, 7); else if (res === 's') { x.moveTo(px, py - 8); x.lineTo(px + 8, py + 6); x.lineTo(px - 8, py + 6); x.closePath() } else { x.moveTo(px - 7, py - 7); x.lineTo(px + 7, py + 7); x.moveTo(px + 7, py - 7); x.lineTo(px - 7, py + 7) }
     x.stroke()
   }
-  if (r.ko) { x.fillStyle = '#b0402c'; x.font = `600 28px ${pen}`; x.textAlign = 'center'; x.textAlign = 'right'; x.fillText(lang === 'en' ? 'WAAAH' : 'ギャン泣き', gx + gw, gy - 8) }
+  if (r.ko) { x.fillStyle = '#b0402c'; x.font = `600 28px ${pen}`; x.textAlign = 'center'; x.textAlign = 'right'; x.fillText(K3('ギャン泣き', 'WAAAH', '엉엉'), gx + gw, gy - 8) }
   // 写真（マスキングテープ留め）
   const ph = await loadImg('img/' + (r.ko ? 'g_aim' : 'g_milk') + '.webp')
   const px0 = r.ko ? 150 : 200, py0 = 384, pw = r.ko ? 420 : 320, phh = r.ko ? 430 : 300
@@ -931,11 +935,11 @@ async function drawCard(r) {
   // 付箋: 倒した蚊（蚊が来た回だけ）
   if (r.mq && r.mq.seen) {
     const en = lang === 'en', k = r.mq.kills, b = r.mq.bites
-    const joke = b >= 2 ? (en ? 'itchy all over' : 'ぷっくり祭り') : b ? (en ? `bitten ${b}` : `刺され ${b}`) : r.mq.near >= 2 ? (en ? 'loud hands' : '拍手が大きい') : k >= 3 ? (en ? 'mosquito hunter' : '蚊の天敵') : k ? (en ? 'no bites' : '刺されず') : ''
+    const joke = b >= 2 ? K3('ぷっくり祭り', 'itchy all over', '볼록볼록 축제') : b ? K3(`刺され ${b}`, `bitten ${b}`, `물림 ${b}`) : r.mq.near >= 2 ? K3('拍手が大きい', 'loud hands', '박수가 크다') : k >= 3 ? K3('蚊の天敵', 'mosquito hunter', '모기의 천적') : k ? K3('刺されず', 'no bites', '안 물림') : ''
     x.save(); x.translate(646, 470); x.rotate(0.06)
     x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(-54, -60, 112, 128); x.fillStyle = '#fff3a8'; x.fillRect(-58, -66, 112, 128)
-    x.fillStyle = '#2b2620'; x.textAlign = 'center'; x.font = `600 ${en ? 17 : 21}px ${pen}`; x.fillText(en ? 'Mosquitoes' : '倒した蚊', -2, -34)
-    x.font = `600 40px ${pen}`; x.fillText(en ? '× ' + k : k + '匹', -2, 12)
+    x.fillStyle = '#2b2620'; x.textAlign = 'center'; x.font = `600 ${en ? 17 : 21}px ${pen}`; x.fillText(K3('倒した蚊', 'Mosquitoes', '잡은 모기'), -2, -34)
+    x.font = `600 40px ${pen}`; x.fillText(en ? '× ' + k : k + K3('匹', '', '마리'), -2, 12)
     if (joke) { x.font = `600 ${en ? 15 : 18}px ${pen}`; x.fillStyle = b ? '#b0402c' : '#5a4c3a'; let fs = en ? 15 : 18; while (x.measureText(joke).width > 100 && fs > 11) { fs--; x.font = `600 ${fs}px ${pen}` } x.fillText(joke, -2, 46) }
     x.restore()
   }
@@ -945,24 +949,24 @@ async function drawCard(r) {
     x.font = `800 40px ${min}`; let fs = 40; while (x.measureText(r.line).width > 600 && fs > 26) { fs -= 2; x.font = `800 ${fs}px ${min}` }
     x.fillStyle = '#111'; x.fillText(r.line, W / 2, 846)
   } else {
-    x.font = `600 34px ${pen}`; x.fillStyle = '#2b2620'; x.fillText(r.line || (lang === 'en' ? 'Slept until 3 PM.' : '15時まで、ぐっすり。'), W / 2, 712)
+    x.font = `600 34px ${pen}`; x.fillStyle = '#2b2620'; x.fillText(r.line || K3('15時まで、ぐっすり。', 'Slept until 3 PM.', '오후 3시까지, 푹 잤다.'), W / 2, 712)
   }
   // 称号と点
   x.font = `600 ${r.ko ? 32 : 46}px ${pen}`; x.fillStyle = r.ko ? '#5a4c3a' : '#b03c5a'
   x.fillText(r.title, W / 2, r.ko ? 900 : 790)
-  if (!r.ko) { x.font = `600 30px ${pen}`; x.fillStyle = '#2b2620'; x.fillText((lang === 'en' ? 'Sleep score ' : '眠りの深さ ') + r.points, W / 2, 846) }
-  const line = lang === 'en' ? `Stopped early ${r.prevented} / Stopped late ${r.stopped} / Let through ${r.through} / Jolts ${r.jolts}` : `鳴る前に止めた ${r.prevented}　鳴ってから ${r.stopped}　鳴りきった ${r.through}　ガタッ ${r.jolts}`
+  if (!r.ko) { x.font = `600 30px ${pen}`; x.fillStyle = '#2b2620'; x.fillText(K3('眠りの深さ ', 'Sleep score ', '잠의 깊이 ') + r.points, W / 2, 846) }
+  const line = K3(`鳴る前に止めた ${r.prevented}　鳴ってから ${r.stopped}　鳴りきった ${r.through}　ガタッ ${r.jolts}`, `Stopped early ${r.prevented} / Stopped late ${r.stopped} / Let through ${r.through} / Jolts ${r.jolts}`, `울기 전에 막음 ${r.prevented} / 울고 나서 ${r.stopped} / 끝까지 울림 ${r.through} / 덜컹 ${r.jolts}`)
   x.font = `600 25px ${pen}`; x.fillStyle = '#5a4c3a'; let ls = 25; while (x.measureText(line).width > 640 && ls > 14) { ls--; x.font = `600 ${ls}px ${pen}` } x.fillText(line, W / 2, 950)
-  x.font = `600 22px ${pen}`; x.fillStyle = 'rgba(60,50,40,.6)'; x.textAlign = 'right'; x.fillText(lang === 'en' ? 'Nap Defense' : '寝かしつけ防衛戦', W - 20, 985)
+  x.font = `600 22px ${pen}`; x.fillStyle = 'rgba(60,50,40,.6)'; x.textAlign = 'right'; x.fillText(K3('寝かしつけ防衛戦', 'Nap Defense', '재우기 방어전'), W - 20, 985)
 }
 
 // ============================================================ ボタン
 function applyLang() {
   document.documentElement.lang = lang
   $('t1').textContent = T('title1'); $('t2').textContent = T('title2'); $('tSub').textContent = T('sub')
-  $('bStart').textContent = T('start'); $('bHow').setAttribute('aria-label', T('how')); $('bLang').textContent = T('lang')
+  $('bStart').textContent = T('start'); $('bHow').setAttribute('aria-label', T('how')); if (window.__lm) window.__lm.refresh()
   $('howH').textContent = T('how'); $('howWarn').textContent = L(BN.HOWTO.warn); $('howMosq').textContent = L(BN.HOWTO.mosq); $('bHowClose').textContent = T('close'); $('lPrivacy').textContent = T('privacy')
-  $('howCredit').textContent = lang === 'en' ? 'Sounds: Jhang Y & Oller D (CC BY 4.0), Andreas Richter (CC BY 3.0), Gravity Sound (CC BY 4.0), Kenney, Commons and OpenGameArt contributors (CC0/PD)' : '音: Jhang Y・Oller D（CC BY 4.0）、Andreas Richter（CC BY 3.0）、Gravity Sound（CC BY 4.0）ほか CC0 と パブリックドメインの録音'
+  $('howCredit').textContent = lang === 'ko' ? '소리: Jhang Y & Oller D(CC BY 4.0), Andreas Richter(CC BY 3.0), Gravity Sound(CC BY 4.0) 외 CC0·퍼블릭 도메인 녹음' : lang === 'en' ? 'Sounds: Jhang Y & Oller D (CC BY 4.0), Andreas Richter (CC BY 3.0), Gravity Sound (CC BY 4.0), Kenney, Commons and OpenGameArt contributors (CC0/PD)' : '音: Jhang Y・Oller D（CC BY 4.0）、Andreas Richter（CC BY 3.0）、Gravity Sound（CC BY 4.0）ほか CC0 と パブリックドメインの録音'
   const ruleImg = ['img/b_deep.webp', 'img/d_alert.webp', 'img/b_fuss.webp']
   $('howRules').innerHTML = ''
   BN.HOWTO.rules.forEach(([a, b], i) => {
@@ -977,7 +981,7 @@ $('bStart').onclick = begin
 $('bAgain').onclick = begin
 $('bHow').onclick = () => { firstTouch(); show('vHow') }
 $('bHowClose').onclick = () => show('vTitle')
-$('bLang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('bn_lang', lang); applyLang() }
+window.__lm = LangMenu($('bLang'), { langs: LANGS, get: () => lang, set: l => { lang = l; store.set('bn_lang', lang); applyLang() } })
 $('bMute').onclick = () => { muted = !muted; store.set('bn_mute', muted ? '1' : '0'); Snd.setMute(muted); $('bMute').classList.toggle('off', muted) }
 $('bMute').classList.toggle('off', muted)
 $('bPost').onclick = () => { if (window.TM) TM.share('x') }
